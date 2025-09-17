@@ -1,0 +1,81 @@
+---
+title: "Exploring Palm Trees 🌴"
+author: "Taras Baraniuk"
+date: "9/17/2025"
+format: "html"
+---
+
+## Importing Libraries & Data 📊
+```{r}
+#| output: false
+
+library(dplyr) # for data manipulation
+library(ggplot2) # for data visualization
+library(forcats) # for ordering data on visualizations
+library(tidytuesdayR) # for getting a dataset
+```
+
+```{r}
+#| output: false
+
+tuesdata <- tidytuesdayR::tt_load(2025, week = 11)
+palmtrees <- tuesdata$palmtrees
+
+str(palmtrees)
+```
+
+## Exploring the Highest Genus Palms ⬆️
+```{r}
+palmtrees |>
+    group_by(acc_genus) |>
+    summarize(count = n(), mean_max_stem_height = mean(max_stem_height_m, na.rm = TRUE)) |>
+    arrange(desc(mean_max_stem_height)) |>
+    head(20) |>
+    ggplot(aes(x = fct_reorder(acc_genus, mean_max_stem_height), y = mean_max_stem_height)) +
+    geom_bar(stat = "identity") +
+    coord_flip() +
+    labs(
+        title = "The Highest Genus Palms",
+        x = "Genus",
+        y = "Mean Max Stem Height",
+    ) +
+    theme_minimal()
+```
+
+
+## Understory palms (maximum stem height <= 5m) ⬇️
+```{r}
+palmtrees |>
+    dplyr::filter(understorey_canopy == "understorey") |>
+    group_by(acc_genus, max_stem_height_m) |>
+    summarize(count = n(), stem_dia_cm = mean(max_stem_dia_cm, na.rm = TRUE)) |>
+    mutate(stem_dia_cm = coalesce(stem_dia_cm, 0)) |>
+    arrange(max_stem_height_m, desc(count)) |>
+    head(20)
+```
+
+
+## Max Leaf Number Distribution 🌿
+```{r}
+palmtrees |>
+    dplyr::filter(!is.na(max_leaf_number)) |>
+    select(max_leaf_number) |>
+    ggplot(aes(x = max_leaf_number)) +
+    geom_area(linewidth = 1, binwidth = 3, stat = "bin", fill = "darkgreen") +
+    labs(
+        title = "The Distribution of Leaf Numbers",
+        x = "Max Leaf Number",
+        y = "Count"
+    ) +
+    theme_minimal()
+```
+
+## Top 15 Large Fruits 🥥
+```{r}
+palmtrees |>
+    dplyr::filter(fruit_size_categorical == "large" & !is.na(average_fruit_length_cm) & !is.na(average_fruit_width_cm)) |>
+    mutate(avg_fruit_length_width_ratio = average_fruit_length_cm / average_fruit_width_cm, fruit_length_range_cm = max_fruit_length_cm - min_fruit_length_cm, fruit_width_range_cm = max_fruit_width_cm - min_fruit_width_cm) |>
+    select(spec_name, avg_fruit_length_width_ratio, average_fruit_length_cm, average_fruit_width_cm, fruit_length_range_cm, fruit_width_range_cm) |>
+    arrange(desc(average_fruit_length_cm), desc(average_fruit_width_cm)) |>
+    head(15)
+```
